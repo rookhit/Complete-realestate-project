@@ -149,7 +149,7 @@ loads its own full details (also versioned).
       every day at 21:15 UTC (03:00 in Nepal). Vercel sends `Authorization: Bearer <CRON_SECRET>` by itself once
       the variable is set; until then the endpoint answers 404 and nothing runs. Check after the first night:
       Vercel → the backend project → Settings → Cron Jobs (last run) or Logs.
-- What it deletes: expired auth rows (`backend-realstate/lib/cron/cleanup-tokens.ts`) and **uploads that were never
+- What it deletes: expired auth rows (`backend-realstate/lib/cron/cleanup-tokens.ts`), **free listings rejected more than 30 days ago** with their photos (`purgeRejectedListings`, since 2026-11-29; the Privacy Policy says so) and **uploads that were never
   saved** (photos picked in an editor that was then cancelled, an abandoned Free Listing form…), only when older
   than 7 days and not mentioned anywhere in the database (`backend-realstate/lib/storage/sweep.ts`). Measured
   2026-11-26: 163 files in the bucket, all in use.

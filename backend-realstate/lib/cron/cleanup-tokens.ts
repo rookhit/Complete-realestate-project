@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { deleteExpiredUnverifiedUsers } from "@/lib/auth/email-verification";
 import { purgeOldReadMessages } from "@/lib/content/messages";
+import { purgeRejectedListings } from "@/lib/content/listings";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -20,16 +21,17 @@ export type CleanupResult = {
   emailVerificationCodes: number;
   unverifiedUsers: number;
   oldReadMessages: number;
+  rejectedListings: number;
 };
 
-// Deletes auth rows that can never be used again. Safe to run as often as you like.
+// Deletes rows that can never be used again or that are kept only for a set time. Safe to run as often as you like.
 export async function cleanupExpiredTokens(): Promise<CleanupResult> {
   const now = Date.now();
   const refreshCutoff = new Date(now - REFRESH_TOKEN_RETENTION_MS);
   const resetCutoff = new Date(now - RESET_TOKEN_RETENTION_MS);
 
   const dayAgo = new Date(now - DAY_MS);
-  const [refreshTokens, passwordResetTokens, rateLimits, loginLockouts, auditLogs, emailVerificationCodes, unverifiedUsers, oldReadMessages] = await Promise.all([
+  const [refreshTokens, passwordResetTokens, rateLimits, loginLockouts, auditLogs, emailVerificationCodes, unverifiedUsers, oldReadMessages, rejectedListings] = await Promise.all([
     prisma.refreshToken.deleteMany({
       where: { OR: [{ expiresAt: { lt: refreshCutoff } }, { revokedAt: { lt: refreshCutoff } }] },
     }),
@@ -49,6 +51,8 @@ export async function cleanupExpiredTokens(): Promise<CleanupResult> {
     deleteExpiredUnverifiedUsers(),
     // Messages the admin opened more than 90 days ago (lib/content/messages.ts).
     purgeOldReadMessages(),
+    // Free listings rejected more than 30 days ago, with their photos (lib/content/listings.ts).
+    purgeRejectedListings(),
   ]);
 
   return {
@@ -60,5 +64,6 @@ export async function cleanupExpiredTokens(): Promise<CleanupResult> {
     emailVerificationCodes: emailVerificationCodes.count,
     unverifiedUsers,
     oldReadMessages,
+    rejectedListings,
   };
 }

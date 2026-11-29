@@ -72,7 +72,7 @@ export function useListingActions(notify: Notify, nav: AdminNav): {
     <>
       <PropertyEditor property={null} open={editing !== null} onClose={() => setEditing(null)} onSaved={notify} onViewOnSite={nav.openProperty} source={source} />
       <ConfirmDialog open={!!toReject} title="Reject this listing?"
-        message={toReject ? `“${toReject.title}” from ${toReject.seller.name} won’t be published. You can restore it from the Rejected filter.` : ""}
+        message={toReject ? `“${toReject.title}” from ${toReject.seller.name} won’t be published. You can restore it from the Rejected filter for 30 days; after that it is deleted for good, with its photos.` : ""}
         confirmLabel="Reject" onCancel={() => setToReject(null)} onConfirm={() => toReject && reject(toReject)} />
     </>
   );

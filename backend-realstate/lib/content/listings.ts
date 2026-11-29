@@ -2,6 +2,7 @@ import { Prisma, type ListingStatus } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { HttpError } from "@/lib/auth/guards";
 import { isDistrict } from "@/lib/content/districts";
+import { deleteUnusedMedia } from "@/lib/storage/media";
 import { listingDetailsSchema, NO_DETAILS, type ListingDetails, type ListingInput, type ListingPatch } from "@/lib/validation/listing";
 
 // Free listings (ListingSubmission): properties signed-in sellers send from the Free Listing page.
@@ -108,4 +109,26 @@ export async function updateListing(id: number, patch: ListingPatch): Promise<Li
     }
     throw e;
   }
+}
+
+/** How long a rejected listing is kept (the admin can restore it meanwhile), then deleted with its photos. */
+export const REJECTED_LISTING_RETENTION_DAYS = 30;
+
+/**
+ * Deletes listings rejected more than REJECTED_LISTING_RETENTION_DAYS ago, with the seller's details and
+ * photos (the Privacy Policy: kept while useful, deleted when no longer needed). Run by the daily cleanup.
+ * The rejection date is updatedAt: rejecting sets it, and a rejected listing can't be edited (only restored,
+ * which changes its status), so restoring and rejecting again starts the 30 days over.
+ */
+export async function purgeRejectedListings(): Promise<number> {
+  const cutoff = new Date(Date.now() - REJECTED_LISTING_RETENTION_DAYS * 24 * 60 * 60 * 1000);
+  const old = await prisma.listingSubmission.findMany({
+    where: { status: "REJECTED", updatedAt: { lt: cutoff } },
+    select: { id: true, photos: true },
+  });
+  if (!old.length) return 0;
+  await prisma.listingSubmission.deleteMany({ where: { id: { in: old.map((l) => l.id) }, status: "REJECTED" } });
+  // After the rows are gone, so the photos count as unused (a photo a property also uses is kept).
+  await deleteUnusedMedia(old.flatMap((l) => l.photos));
+  return old.length;
 }

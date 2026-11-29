@@ -117,6 +117,10 @@ and `backend-realstate/CLAUDE.md` (dated entries).
   Price and Size, and the seller's area boxes take numbers only.
 - **Mistakes in the property editor say where they are:** each problem names its section (tap to go there), that section
   gets a red border, and a refusal from the server names the field (“Not saved · 4 · Size & Rooms: Land area: …”).
+- **Rejected free listings are deleted after 30 days,** with the seller's details and photos, by the daily cleanup
+  (before: kept for ever). The admin can restore one until then; the Reject window and the Rejected list say so, and
+  the Privacy Policy (updated 29 November) states it. Tested with backdated listings: an old rejected one goes, a
+  recent one and an old unrejected one stay, a photo a property also uses survives.
 - **Uploads never saved are cleaned up:** photos picked in an editor that was then cancelled (or an abandoned Free
   Listing form) used to stay in storage for ever. The daily cleanup now deletes them after 7 days, only if nothing
   in the database mentions them. The daily cleanup is scheduled in `backend-realstate/vercel.json`; it runs once

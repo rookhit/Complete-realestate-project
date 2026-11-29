@@ -5,7 +5,7 @@
 // Written for Nepal Bhoomi's real practices (what the site stores and why). Have a lawyer review
 // before relying on it, and keep LEGAL_UPDATED current whenever the wording changes.
 
-export const LEGAL_UPDATED = "16 November 2026";
+export const LEGAL_UPDATED = "29 November 2026";
 const EMAIL = "info@nepalbhoomi.com";
 const PHONE = "+977 9818783518";
 const OFFICE = "Lazimpat, Kathmandu (opposite Image Channel building)";
@@ -53,7 +53,7 @@ export const PRIVACY: LegalDoc = {
       "• Accounts that are never verified are deleted after 7 days.",
       "• Security logs are deleted after 180 days.",
       "• Messages you send us from the website (enquiries, callback requests, the contact form) are deleted 90 days after our team has read them.",
-      "• Reviews and free listings are kept while they are useful for the property or listing, and deleted when no longer needed.",
+      "• Reviews and free listings are kept while they are useful for the property or listing, and deleted when no longer needed. A free listing we decline is deleted, with its photos, 30 days after we decline it.",
       "• Your account is kept until you ask us to delete it.",
     ] },
     { heading: "Your choices and rights", body: [

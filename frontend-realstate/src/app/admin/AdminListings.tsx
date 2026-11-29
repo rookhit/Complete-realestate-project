@@ -120,6 +120,12 @@ export function AdminListings({ nav }: { nav: AdminNav }) {
         </p>
       </div>
 
+      {filter === "rejected" && (
+        // Mirrors backend purgeRejectedListings (REJECTED_LISTING_RETENTION_DAYS = 30).
+        <p className="mb-5 px-4 py-3 border text-[13px]" style={{ borderColor: "rgba(176,136,72,0.45)", background: "rgba(176,136,72,0.07)", color: FG_LIGHT, ...sans }}>
+          Rejected listings are deleted for good, with their photos, 30 days after they were rejected. Restore one before then to keep it.
+        </p>
+      )}
       <div ref={listTop} className="scroll-mt-28" aria-hidden="true" />
       {list.length === 0 ? (
         <EmptyState title={LISTINGS.length ? "Nothing here" : "No free listings yet"} text={newListingsCount() ? "Try another filter." : "When a seller submits the Free Listing form, it appears here with a red count."} />
