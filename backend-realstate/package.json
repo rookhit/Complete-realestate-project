@@ -7,6 +7,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
+    "test": "tsx --test tests/unit.test.ts",
+    "test:smoke": "tsx --test tests/smoke.test.ts",
     "postinstall": "prisma generate",
     "db:seed": "tsx prisma/seed.ts",
     "db:seed-amenities": "tsx prisma/seed-amenities.ts",

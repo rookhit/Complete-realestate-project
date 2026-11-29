@@ -3,7 +3,30 @@
 Things that must be changed or set up before (and when) the site goes live. Add to this list
 whenever something comes up during development; tick items off at deployment.
 
-Last updated: 2026-11-15
+Last updated: 2026-11-29
+
+## Production readiness audit (2026-11-29): what is left for the owner / deployer
+
+Checked in code, on the live site and in a browser (details: `CHANGES-2026-11.md`, "Audit 29 November").
+Code fixes are on the branch. These need a person with dashboard access:
+
+- [ ] **After every deploy run `npm run test:smoke`** in `backend-realstate` (10 read-only checks of the live site:
+      https redirect, headers and CSP, admin 401, CSRF 403, CORS closed, no error internals, cron locked, no private
+      files, preview picture < 600 KB). `SMOKE_URL=https://<preview>.vercel.app` checks a preview first.
+      `npm test` runs the 15 unit tests (no database, no network).
+- [ ] **Backups — check today.** Supabase → Project → Database → Backups: note what the plan keeps (the free plan
+      keeps few or none you can restore yourself; Pro keeps 7 days of daily backups). Until that is confirmed, take
+      one manual backup a week (Supabase → Database → Backups, or `pg_dump` with `DIRECT_URL`) and store it off
+      Supabase. A restore has never been tested: do one into a scratch project once.
+- [ ] **Uptime alert (free):** an UptimeRobot (or Better Stack) monitor on `https://www.nepalbhoomi.com/` and
+      `https://www.nepalbhoomi.com/api/v1/site/version`, alerting the owner's phone / email.
+- [ ] **Error alerts:** Vercel → backend project → Logs; turn on a notification for failed deployments and, on
+      Pro, log drains / alerts. Unexpected errors are logged as `[request <id>]`, the same id the visitor sees.
+- [ ] **Transaction pooler** (`DATABASE_URL` port 6543, see Capacity) and **`CRON_SECRET`** (Scheduled cleanup)
+      — the two items with a real effect on reliability and on what the Privacy Policy promises.
+- [ ] **Vercel Pro** (commercial use) and **`media.nepalbhoomi.com`** for photos (r2.dev is rate-limited).
+- [ ] Not covered by this audit (outside the code): Cloudflare / Vercel / Supabase / Google / Gmail account
+      security — turn on 2FA on each, and keep the list of who has access short.
 
 ## Before deploying the 2026-11-14 fixes round (branch `fix/frontend-audit-issues`)
 

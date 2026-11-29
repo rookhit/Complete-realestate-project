@@ -148,6 +148,34 @@ and `backend-realstate/CLAUDE.md` (dated entries).
 - **Database:** migration `20261130090000_price_unit_video_links` (two optional columns) is already applied to the
   live database; the current live backend keeps working with it.
 
+### Audit 29 November (production readiness)
+- **Fixed — map short links (SSRF):** the server follows the admin's short Google Maps links; its host check
+  (`google.` + up to 6 letters) also accepted a stranger's address such as `google.x.io`, whose owner could point it
+  at internal addresses. Now exact Google hosts only (`isGoogleMapsHost`, `lib/content/geo.ts`). Admin-only, so the
+  risk was low.
+- **Added — Permissions-Policy** on the website and the property / article pages: camera, microphone, location,
+  payment and USB off (the site uses none).
+- **Added — tests:** `npm test` (15 unit tests: prices, map-host guard, media names, HTML escaping in page heads,
+  bcrypt, token signing / forging / `alg none`, the 2FA token, session limits, sign-up and video-link rules) and
+  `npm run test:smoke` (10 read-only checks of a running site). Node's built-in runner, nothing installed. The
+  map-host test was checked to fail with the old pattern.
+- **Checked and fine:** every query parameterised (the one raw statement uses catalogue table names after a strict
+  check); no `dangerouslySetInnerHTML`; HTML in page heads escaped; the site's CSP (built into the page) allows
+  everything the site uses and blocks the rest — 18 pages, the maps, YouTube, the admin, the watermark preview and a
+  real photo upload were run under it with nothing blocked; HTTPS forced (308); HSTS; cookies HttpOnly + Secure +
+  SameSite=strict; tokens HS256 with issuer / audience, 15 min; bcrypt cost 12; login lock after 5 failures
+  (doubling to 24 h) plus per-IP limits; reset tokens hashed, single-use, expiring; email codes locked after
+  failures; admin = role read from the database + 2FA on every request; every `/admin` endpoint 401 for visitors;
+  CSRF (origin check) 403; CORS closed to other sites; no open redirect; local test upload routes off in
+  production and limited to one strict file-name pattern; uploads images / videos only (no SVG / HTML); no source
+  maps; no secret in the build, the repository or its history; no private file served; errors show no internals;
+  35 indexes, foreign keys with cascade rules; rate limits and sessions stored in the database, so they hold across
+  any number of server copies (no sticky sessions needed); no TODOs, debug code or placeholder text.
+- **Not done here (need dashboards or a decision):** see the top of `PRODUCTION_CHECKLIST.md` — backups and a
+  restore test, uptime / error alerts, the transaction pooler, `CRON_SECRET`, Vercel Pro, the photo domain. Load:
+  measured 26 November (960 requests, 40 at once, no error); the 15-connection limit of the session pooler is the
+  bottleneck, so a longer soak / spike test only makes sense after the pooler switch, against a preview.
+
 ### Tried and reverted
 - An automatic photo-fitting change (commits `da70ef3` / `bee5df3`) was reverted at the owner's request: photos
   look exactly as before.

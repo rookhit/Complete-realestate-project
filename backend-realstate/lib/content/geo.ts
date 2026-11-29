@@ -35,7 +35,11 @@ export function coordsFromMapUrl(input: string): LatLng | null {
 
 // Short links are followed server-side (the browser can't). Only Google hosts, only https, at most
 // a few hops and a short timeout, so a pasted link can't make the server fetch anything else.
-const GOOGLE_HOST = /(^|\.)(google\.[a-z.]{2,6}|goo\.gl)$/i;
+// Exact Google hosts only. The old pattern, google.<anything up to 6 letters>, also let through a
+// stranger's subdomain such as "google.x.io", whose owner could point it at internal addresses (SSRF).
+const GOOGLE_HOST = /^(?:maps\.app\.goo\.gl|goo\.gl|(?:www\.|maps\.|consent\.)?google\.(?:com|com\.np|co\.in|co\.uk))$/i;
+/** The server only ever follows a map link on these hosts. */
+export const isGoogleMapsHost = (hostname: string): boolean => GOOGLE_HOST.test(hostname);
 const MAX_HOPS = 5;
 const TIMEOUT_MS = 5000;
 
@@ -45,7 +49,7 @@ async function followShortLink(start: string): Promise<string | null> {
   let url: URL;
   try { url = new URL(start.trim()); } catch { return null; }
   for (let hop = 0; hop < MAX_HOPS; hop++) {
-    if (url.protocol !== "https:" || !GOOGLE_HOST.test(url.hostname)) return null;
+    if (url.protocol !== "https:" || !isGoogleMapsHost(url.hostname)) return null;
     const res = await fetch(url, { method: "GET", redirect: "manual", signal: AbortSignal.timeout(TIMEOUT_MS) });
     await res.body?.cancel();
     const next = res.status >= 300 && res.status < 400 ? res.headers.get("location") : null;
