@@ -102,7 +102,9 @@ and `backend-realstate/CLAUDE.md` (dated entries).
 - **Videos on social media:** the admin can paste any number of links (up to 10) to the property's videos on
   Facebook, Instagram, YouTube, TikTok…; the property page shows a button with the platform's icon for each, opening
   the post in a new tab.
-- **EMI calculator:** the number boxes now sit above the sliders.
+- **EMI calculator:** the number boxes now sit above the sliders. They have no upper limit (before: loan 5 Cr,
+  rate 25 %, 360 months, so a 6.99 Cr property couldn't be worked out); the loan slider goes to 20 Cr and a slider
+  sits at its end when a larger number is typed. The formula is the overflow-safe form, exact for any input.
 - **Amenities by property type in the admin editor too:** like the Free Listing form, the editor shows only what
   fits the type (land: Land Type, Land Features, Nearby; no bedrooms or furniture). Free listings copied into the
   editor get the same. Anything ticked earlier that doesn't fit stays ticked in its own group, never dropped.

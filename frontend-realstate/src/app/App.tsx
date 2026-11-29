@@ -1902,7 +1902,9 @@ function EMICalculator() {
   const [rate,setRate]=useState(8.5);
   const [months,setMonths]=useState(120);
   const r=rate/12/100;
-  const emi=r>0?Math.round(loan*r*Math.pow(1+r,months)/(Math.pow(1+r,months)-1)):Math.round(loan/months);
+  // loan·r / (1 − (1+r)^−n): the same EMI as loan·r·(1+r)^n / ((1+r)^n − 1), but it stays exact for any
+  // amount, rate or duration typed in (the other form overflows to "NaN" for very long loans).
+  const emi=months>0?(r>0?Math.round(loan*r/(1-Math.pow(1+r,-months))):Math.round(loan/months)):0;
   const total=emi*months;
   const interest=total-loan;
   const denom=total>0?total:1;
@@ -1917,10 +1919,12 @@ function EMICalculator() {
       <div className="px-6 md:px-12 lg:px-20 py-20 grid grid-cols-1 lg:grid-cols-2 gap-16">
         {/* Inputs */}
         <div className="flex flex-col gap-12">
+          {/* The boxes take any amount, rate or duration (no upper limit; only above 0 / whole months).
+              A slider needs ends, so min / max are the slider's range only: typed past it, it sits at the end. */}
           {[
-            {label:"Loan Amount (NPR)",val:loan,set:setLoan,min:500000,max:50000000,step:100000,fmt:(v:number)=>fmt(v)},
-            {label:"Annual Interest Rate (%)",val:rate,set:setRate,min:1,max:25,step:0.5,fmt:(v:number)=>`${v}%`},
-            {label:"Loan Duration (Months)",val:months,set:setMonths,min:12,max:360,step:12,fmt:(v:number)=>{ const y=Math.round(v/12); return `${v} months (${y} ${y===1?"year":"years"})`; }},
+            {label:"Loan Amount (NPR)",val:loan,set:setLoan,min:500000,max:200000000,step:100000,least:1,whole:true,fmt:(v:number)=>fmt(v)},
+            {label:"Annual Interest Rate (%)",val:rate,set:setRate,min:1,max:25,step:0.5,least:0,whole:false,fmt:(v:number)=>`${v}%`},
+            {label:"Loan Duration (Months)",val:months,set:setMonths,min:12,max:360,step:12,least:1,whole:true,fmt:(v:number)=>{ const y=Math.round(v/12); return `${v} months (${y} ${y===1?"year":"years"})`; }},
           ].map(f=>(
             <div key={f.label} className="flex flex-col gap-3">
               <div className="flex items-center justify-between">
@@ -1928,14 +1932,16 @@ function EMICalculator() {
                 <span className="text-[15px] font-medium" style={{color:FG_LIGHT,...sans}}>{f.fmt(f.val)}</span>
               </div>
               {/* The box first, right under its label, so it's easy to see and type into; the slider below. */}
-              <input type="number" min={f.min} max={f.max} step={f.step} value={f.val} aria-label={f.label}
-                onChange={e=>f.set(Math.min(f.max,Number(e.target.value)||0))}
-                onBlur={e=>f.set(Math.min(f.max,Math.max(f.min,Number(e.target.value)||f.min)))}
+              <input type="number" min={f.least} step="any" value={f.val} aria-label={f.label}
+                onChange={e=>f.set(Math.max(0,Number(e.target.value)||0))}
+                onBlur={e=>{ const n=Number(e.target.value); f.set(Number.isFinite(n)&&n>=f.least?(f.whole?Math.round(n):n):f.min); }}
                 className="border px-3 py-2 text-[15px] outline-none transition-all focus:border-[#8a2030]" style={{borderColor:BORDER_L,color:FG_LIGHT,background:WHITE,...sans}}/>
-              <input type="range" min={f.min} max={f.max} step={f.step} value={f.val} aria-label={`${f.label} slider`}
+              {(()=>{ const pct=Math.min(100,Math.max(0,((f.val-f.min)/(f.max-f.min))*100)); return (
+              <input type="range" min={f.min} max={f.max} step={f.step} value={Math.min(f.max,Math.max(f.min,f.val))} aria-label={`${f.label} slider`}
                 onChange={e=>f.set(Number(e.target.value))} className="w-full h-1 appearance-none cursor-pointer mt-2"
-                style={{accentColor:MAROON,background:`linear-gradient(to right, ${MAROON} ${((f.val-f.min)/(f.max-f.min))*100}%, ${BORDER_L} ${((f.val-f.min)/(f.max-f.min))*100}%)`}}/>
-              <div className="flex justify-between text-[11px]" style={{color:MUTED_L,...sans}}><span>{f.fmt(f.min)}</span><span>{f.fmt(f.max)}</span></div>
+                style={{accentColor:MAROON,background:`linear-gradient(to right, ${MAROON} ${pct}%, ${BORDER_L} ${pct}%)`}}/>
+              ); })()}
+              <div className="flex justify-between text-[11px]" style={{color:MUTED_L,...sans}}><span>{f.fmt(f.min)}</span><span>{f.fmt(f.max)}+ <span className="opacity-75">(type more in the box)</span></span></div>
             </div>
           ))}
         </div>
